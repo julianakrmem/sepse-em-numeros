@@ -269,3 +269,28 @@ def graficos_mensais():
                    loc="left", fontsize=13, fontweight="bold")
     salvar(figura, "sazonalidade.png")
     print("sazonalidade por dia:", [round(v, 1) for v in variacao])
+
+
+def grafico_letalidade_mensal():
+    """Letalidade mês a mês: quem chegou ao hospital morreu na mesma proporção."""
+    from gravar_dados_coletados import INTERNACOES_MENSAIS, OBITOS_MENSAIS
+
+    pontos = [(ano + mes / 12,
+               OBITOS_MENSAIS[ano][mes] / INTERNACOES_MENSAIS[ano][mes] * 100)
+              for ano in range(2015, 2026) for mes in range(12)
+              if not (ano == 2025 and mes >= 10)]
+    figura, eixo = plt.subplots(figsize=(9.5, 4.2))
+    eixo.plot([p[0] for p in pontos], [p[1] for p in pontos],
+              color=AZUL, linewidth=2)
+    eixo.axhline(45.1, color=VERMELHO, linewidth=1.4, linestyle="--")
+    eixo.annotate("média do período: 45,1%", (2015.1, 45.35), fontsize=9,
+                  fontweight="bold", color=VERMELHO)
+    eixo.set_xticks(range(2015, 2026))
+    eixo.set_ylabel("Letalidade no mês (%)")
+    eixo.grid(axis="x", visible=False)
+    eixo.set_title("A letalidade não caiu em onze anos, nem na pandemia",
+                   loc="left", fontsize=13, fontweight="bold")
+    salvar(figura, "letalidade_mensal.png")
+    valores = [p[1] for p in pontos]
+    print("letalidade mensal: minima", round(min(valores), 1),
+          "maxima", round(max(valores), 1))

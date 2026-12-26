@@ -25,9 +25,10 @@ principal no SUS, de 2015 a 2025, coletadas no TabNet do DATASUS:
 - Letalidade estadual de 25,5% em Rondônia a 55,2% no Mato Grosso
 - R$ 6,38 bilhões pagos pelo SUS no período, em valores nominais
 - Permanência média de 11,6 dias e 94,9% das internações de urgência
-- Série mensal: queda de 24% entre março e junho de 2020 e sazonalidade
+- Série mensal: queda de 24% entre março e junho de 2020, sazonalidade
   discreta, com julho 3,4% acima da média do ano e fevereiro 2,7% abaixo,
-  contando internações por dia na média de 2015 a 2024
+  contando internações por dia na média de 2015 a 2024, e letalidade mensal
+  oscilando entre 41,5% e 47,6% sem tendência de queda
 
 **Segunda metade, literatura e proposta.** O desenho de um modelo de alerta
 antecipado para UTI, com variáveis de sinais vitais, exames e parâmetros
@@ -67,7 +68,7 @@ python3 coletar_dados.py            # coleta de novo no TabNet, quando ele respo
 ```
 
 - `dados/` — 20 tabelas em CSV, como o TabNet devolveu, incluindo a série mensal
-- `graficos/` — 8 gráficos em PNG
+- `graficos/` — 9 gráficos em PNG
 - `resultados.json` — números conferidos do painel
 - `index.html` — página única, responsiva, sem dependências
 

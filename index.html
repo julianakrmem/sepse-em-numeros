@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7a0e1a">
+<meta name="description" content="Painel de dados do SUS sobre a sepse no Brasil de 2015 a 2025: 1,55 milhão de internações por septicemia, 697 mil óbitos, letalidade de 45% e o recorte por idade, estado e custo. Na segunda metade, a proposta de um alerta antecipado explicável com machine learning, com simulação interativa.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23a41623'/><path d='M4 17h6l3-8 4 14 3-6h8' fill='none' stroke='%23fff7ed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<title>Sepse em Números — a sepse no SUS em dados e a proposta de um alerta antecipado</title>
+<style>
+  :root{
+    --vermelho:#a41623; --vermelho-escuro:#7a0e1a; --vermelho-claro:#d1495b;
+    --ambar:#f2a541; --azul:#1f5c78; --verde:#14665a;
+    --tinta:#1c2430; --muted:#55606e; --linha:#e4dde0;
+    --fundo:#faf7f5; --cartao:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--fundo); color:var(--tinta);
+    font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.6;
+  }
+  header{
+    background:linear-gradient(150deg,var(--vermelho-escuro),var(--vermelho) 62%,#c02636);
+    color:#fff; padding:3.2rem 1.2rem 2.6rem;
+  }
+  .miolo{max-width:920px;margin:0 auto;padding:0 1.2rem}
+  header .miolo{padding:0}
+  .selo{
+    display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+    padding:.25rem .8rem;border-radius:999px;font-size:.82rem;font-weight:600;letter-spacing:.02em;
+  }
+  h1{font-size:clamp(2.1rem,6vw,3.4rem);line-height:1.08;margin:.9rem 0 .4rem;letter-spacing:-.02em}
+  .subtitulo{font-size:clamp(1rem,2.6vw,1.25rem);opacity:.95;max-width:46rem;margin:0}
+  .autoria{margin-top:1.4rem;font-size:.95rem;opacity:.94}
+  nav{
+    position:sticky;top:0;z-index:5;background:rgba(250,247,245,.94);backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--linha);
+  }
+  nav .miolo{display:flex;gap:.4rem;overflow-x:auto;padding:.55rem 1.2rem;scrollbar-width:none}
+  nav a{
+    white-space:nowrap;text-decoration:none;color:var(--vermelho-escuro);font-weight:600;font-size:.9rem;
+    padding:.35rem .8rem;border-radius:999px;border:1px solid var(--linha);background:#fff;
+  }
+  nav a:hover{border-color:var(--vermelho);color:var(--vermelho)}
+  main{padding:2rem 0 1rem}
+  section{margin:0 0 2.6rem;scroll-margin-top:4.5rem}
+  h2{font-size:clamp(1.4rem,3.6vw,1.9rem);line-height:1.2;margin:0 0 .5rem;letter-spacing:-.01em}
+  h3{font-size:1.08rem;margin:1.6rem 0 .4rem}
+  p{margin:.6rem 0;max-width:46rem}
+  .destaque{font-size:1.06rem}
+  .divisor{
+    margin:3.4rem 0 2.2rem;padding:1.4rem 1.3rem;border-radius:22px;color:#fff;
+    background:linear-gradient(140deg,var(--vermelho-escuro),var(--vermelho));
+  }
+  .divisor.azul{background:linear-gradient(140deg,#123f52,var(--azul))}
+  .divisor .etiqueta-grande{
+    font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;opacity:.85;
+  }
+  .divisor h2{color:#fff;margin:.35rem 0 .3rem}
+  .divisor p{margin:0;opacity:.95;max-width:44rem}
+  .numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.9rem;margin:1.4rem 0}
+  .numero{
+    background:var(--cartao);border:1px solid var(--linha);border-radius:20px;padding:1.1rem 1.2rem;
+    box-shadow:0 6px 18px rgba(28,36,48,.05);
+  }
+  .numero b{display:block;font-size:1.85rem;line-height:1.1;color:var(--vermelho-escuro);letter-spacing:-.02em}
+  .numero.azul b{color:var(--azul)}
+  .numero.verde b{color:var(--verde)}
+  .numero.ambar b{color:#a86a12}
+  .numero span{font-size:.88rem;color:var(--muted)}
+  figure{margin:1.4rem 0;background:var(--cartao);border:1px solid var(--linha);border-radius:20px;padding:1rem;box-shadow:0 6px 18px rgba(28,36,48,.05)}
+  figure img{width:100%;height:auto;display:block;border-radius:10px}
+  figcaption{font-size:.88rem;color:var(--muted);margin-top:.7rem}
+  .leitura{
+    border-left:4px solid var(--ambar);background:#fdf6ea;border-radius:0 16px 16px 0;
+    padding:.9rem 1.1rem;margin:1.2rem 0;
+  }
+  .leitura p{margin:.3rem 0}
+  .alerta{
+    border-left:4px solid var(--vermelho);background:#fdeef0;border-radius:0 16px 16px 0;
+    padding:.9rem 1.1rem;margin:1.2rem 0;
+  }
+  .alerta p{margin:.3rem 0}
+  .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.9rem;margin:1.2rem 0}
+  .cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:20px;padding:1.1rem 1.2rem}
+  .cartao h3{margin-top:0}
+  .cartao ul{margin:.4rem 0;padding-left:1.15rem}
+  .cartao li{margin:.3rem 0}
+  .etiqueta{
+    display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:.18rem .6rem;border-radius:999px;margin-bottom:.5rem;
+  }
+  .et1{background:#fde3e6;color:#8a0f1c}
+  .et2{background:#e0eef5;color:#123f52}
+  .et3{background:#fdf0d8;color:#8a5a12}
+  ol.passos{counter-reset:passo;list-style:none;padding:0;margin:1.2rem 0}
+  ol.passos li{
+    counter-increment:passo;position:relative;background:var(--cartao);border:1px solid var(--linha);
+    border-radius:18px;padding:1rem 1.2rem 1rem 4rem;margin:.7rem 0;
+  }
+  ol.passos li::before{
+    content:counter(passo);position:absolute;left:1.1rem;top:1rem;width:2rem;height:2rem;
+    border-radius:50%;background:var(--vermelho);color:#fff;font-weight:700;
+    display:grid;place-items:center;
+  }
+  ol.passos b{display:block;margin-bottom:.15rem}
+  table{width:100%;border-collapse:collapse;background:var(--cartao);border:1px solid var(--linha);border-radius:16px;overflow:hidden;font-size:.94rem}
+  th,td{padding:.6rem .8rem;text-align:right;border-bottom:1px solid var(--linha)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{background:#f9e8ea;color:var(--vermelho-escuro)}
+  tbody tr:last-child td{border-bottom:0;font-weight:700}
+  .rolagem{overflow-x:auto;border-radius:16px}
+  .simulador{
+    background:var(--cartao);border:1px solid var(--linha);border-radius:22px;
+    padding:1.3rem;box-shadow:0 8px 24px rgba(28,36,48,.06);margin:1.4rem 0;
+  }
+  .simulador h3{margin-top:0}
+  .controles{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0}
+  .controles button{
+    font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:.55rem 1.1rem;
+    border:1px solid var(--vermelho);background:var(--vermelho);color:#fff;
+  }
+  .controles button.secundario{background:#fff;color:var(--vermelho-escuro)}
+  .controles button:focus-visible{outline:3px solid var(--ambar);outline-offset:2px}
+  .controles input[type=range]{flex:1 1 220px;accent-color:var(--vermelho)}
+  .hora{font-weight:700;color:var(--vermelho-escuro)}
+  .risco-grande{display:flex;flex-wrap:wrap;gap:1.2rem;align-items:center;margin:1rem 0}
+  .risco-numero{font-size:3.2rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+  .barra{flex:1 1 240px;height:16px;border-radius:999px;background:#f1e4e6;overflow:hidden}
+  .barra i{display:block;height:100%;border-radius:999px;transition:width .35s ease,background .35s ease}
+  .sinal{display:inline-block;padding:.25rem .8rem;border-radius:999px;font-weight:700;font-size:.88rem}
+  .sinais{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin:1rem 0}
+  .sinal-cartao{background:#fbf7f7;border:1px solid var(--linha);border-radius:16px;padding:.8rem .9rem}
+  .sinal-cartao span{display:block;font-size:.8rem;color:var(--muted)}
+  .sinal-cartao b{font-size:1.25rem}
+  .contribuicao{margin:.45rem 0}
+  .contribuicao .rotulo{display:flex;justify-content:space-between;font-size:.9rem;gap:1rem}
+  .contribuicao .trilho{height:10px;border-radius:999px;background:#f1e4e6;overflow:hidden}
+  .contribuicao .trilho i{display:block;height:100%;background:var(--vermelho-claro);border-radius:999px;transition:width .35s ease}
+  .linha-tempo{display:flex;gap:.35rem;margin:1rem 0;flex-wrap:wrap}
+  .linha-tempo i{
+    flex:1 1 22px;height:34px;border-radius:8px;display:grid;place-items:center;
+    font-size:.72rem;font-weight:700;color:#fff;font-style:normal;
+  }
+  .fecho{
+    margin:2.6rem 0 1rem;padding:2rem 1.4rem;border-radius:24px;text-align:center;color:#fff;
+    background:linear-gradient(150deg,var(--vermelho-escuro),var(--vermelho) 65%,#c02636);
+  }
+  .fecho p{margin:0 auto;max-width:38rem;font-size:clamp(1.15rem,3vw,1.5rem);font-weight:700;line-height:1.35}
+  footer{border-top:1px solid var(--linha);padding:2rem 0 3rem;color:var(--muted);font-size:.92rem}
+  footer a{color:var(--vermelho);font-weight:600}
+  .referencias{font-size:.9rem;color:var(--muted);padding-left:1.2rem}
+  .referencias li{margin:.35rem 0}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .barra i,.contribuicao .trilho i{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="miolo">
+    <span class="selo">Painel de dados do SUS · 2015 a 2025</span>
+    <h1>Sepse em Números</h1>
+    <p class="subtitulo">A sepse no Brasil medida nos registros do SUS, e a proposta de um alerta
+    antecipado explicável para devolver à equipe o que a sepse mais consome: tempo.</p>
+    <p class="autoria">Painel de <b>Juliana Carmem Costa</b>, estudante de Medicina na FAG e de
+    Terapia Ocupacional na UniFatecie, ex-programadora.</p>
+  </div>
+</header>
+
+<nav aria-label="Seções do painel">
+  <div class="miolo">
+    <a href="#numeros">Os números</a>
+    <a href="#serie">Ano a ano</a>
+    <a href="#idade">A idade</a>
+    <a href="#estados">Estado a estado</a>
+    <a href="#custo">O custo</a>
+    <a href="#proposta">A proposta</a>
+    <a href="#simulacao">Simulação do alerta</a>
+    <a href="#contraponto">O contraponto</a>
+    <a href="#metodo">Método e limites</a>
+  </div>
+</nav>
+
+<main class="miolo">
+
+  <div class="divisor">
+    <span class="etiqueta-grande">Primeira metade · dado coletado</span>
+    <h2>O que os dados do SUS mostram</h2>
+    <p>Internações por septicemia como diagnóstico principal, de 2015 a 2025, coletadas no
+    DATASUS. Número medido, não estimado.</p>
+  </div>
+
+  <section id="numeros">
+    <h2>Quase metade de quem interna por sepse morre na internação</h2>
+    <p class="destaque">Entre 2015 e 2025, o SUS registrou <b>1.546.772 internações</b> por
+    septicemia como diagnóstico principal. Dessas, <b>696.986 terminaram em óbito</b> durante a
+    internação. São 45 mortes a cada 100 internações, ano após ano, sem queda consistente em onze
+    anos.</p>
+
+    <div class="numeros">
+      <div class="numero"><b>1.546.772</b><span>internações por septicemia no SUS, 2015 a 2025</span></div>
+      <div class="numero"><b>696.986</b><span>óbitos durante a internação no mesmo período</span></div>
+      <div class="numero"><b>45,1%</b><span>de letalidade hospitalar no período inteiro</span></div>
+      <div class="numero ambar"><b>140.616</b><span>internações por ano, em média</span></div>
+      <div class="numero azul"><b>11,6 dias</b><span>de permanência média na internação</span></div>
+      <div class="numero verde"><b>R$ 6,4 bi</b><span>pagos pelo SUS por essas internações, valor nominal</span></div>
+    </div>
+
+    <div class="alerta">
+      <p><b>Leia este número como piso, não como teto.</b> O recorte conta somente a sepse
+      registrada como diagnóstico principal da internação, na categoria “Septicemia” da Lista Morb
+      CID-10, código A41. Sepse registrada como diagnóstico secundário, ou codificada na infecção
+      de origem, como pneumonia ou infecção urinária, fica fora. A sepse real do Brasil é maior
+      do que a que aparece aqui.</p>
+    </div>
+
+    <p>Outros dois números descrevem como essa internação acontece: <b>94,9% são de urgência</b>,
+    ou seja, a sepse quase nunca é um evento planejado, e a permanência média de 11,6 dias mostra
+    que não é uma internação curta. É o paciente que chega grave, fica quase duas semanas e, em
+    quase metade dos casos, não sai.</p>
+  </section>
+
+  <section id="serie">
+    <h2>Ano a ano: mais internações, a mesma letalidade</h2>
+    <p>As internações subiram de <b>110.418 em 2015</b> para <b>185.791 em 2024</b>, alta de 68%.
+    Em 2020, primeiro ano da pandemia, caíram 15,5% em relação a 2019. Em 2022, saltaram 28% em
+    relação a 2021. Em 2025, foram 174.784.</p>
+
+    <figure>
+      <img src="graficos/serie_anual.png" alt="Gráfico de barras com internações e óbitos por septicemia no SUS de 2015 a 2025. As internações sobem de 110 mil em 2015 para 186 mil em 2024, com queda em 2020 e 2021, e os óbitos acompanham a mesma curva, entre 50 mil e 82 mil por ano.">
+      <figcaption>Internações e óbitos por septicemia como diagnóstico principal, por ano de
+      atendimento. Fonte: SIH/SUS, DATASUS, coleta de dezembro de 2026.</figcaption>
+    </figure>
+
+    <div class="leitura">
+      <p><b>Como ler a subida.</b> Três coisas se misturam e o dado agregado não separa as três:
+      população envelhecendo, registro e codificação melhorando, e sepse de fato aumentando. O que
+      dá para afirmar é o que não aconteceu: a letalidade não caiu. Foi de 45,3% em 2015 para
+      43,9% em 2025, oscilando entre 43,9% e 46,4% no caminho. Mais gente internando, a mesma
+      proporção morrendo.</p>
+    </div>
+
+    <div class="rolagem">
+      <table>
+        <thead>
+          <tr><th>Ano</th><th>Internações</th><th>Óbitos</th><th>Letalidade</th><th>Valor médio</th><th>Permanência média</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>2015</td><td>110.418</td><td>50.036</td><td>45,3%</td><td>R$ 3.664</td><td>12,3 dias</td></tr>
+          <tr><td>2016</td><td>117.751</td><td>54.330</td><td>46,1%</td><td>R$ 3.679</td><td>12,1 dias</td></tr>
+          <tr><td>2017</td><td>121.353</td><td>55.188</td><td>45,5%</td><td>R$ 3.731</td><td>11,9 dias</td></tr>
+          <tr><td>2018</td><td>127.919</td><td>57.607</td><td>45,0%</td><td>R$ 3.742</td><td>11,8 dias</td></tr>
+          <tr><td>2019</td><td>140.906</td><td>62.988</td><td>44,7%</td><td>R$ 3.699</td><td>11,4 dias</td></tr>
+          <tr><td>2020</td><td>119.010</td><td>54.024</td><td>45,4%</td><td>R$ 3.868</td><td>11,1 dias</td></tr>
+          <tr><td>2021</td><td>120.973</td><td>56.165</td><td>46,4%</td><td>R$ 3.995</td><td>11,4 dias</td></tr>
+          <tr><td>2022</td><td>154.891</td><td>70.580</td><td>45,6%</td><td>R$ 4.593</td><td>11,9 dias</td></tr>
+          <tr><td>2023</td><td>172.976</td><td>76.951</td><td>44,5%</td><td>R$ 4.676</td><td>11,8 dias</td></tr>
+          <tr><td>2024</td><td>185.791</td><td>82.396</td><td>44,4%</td><td>R$ 4.590</td><td>11,5 dias</td></tr>
+          <tr><td>2025</td><td>174.784</td><td>76.721</td><td>43,9%</td><td>R$ 4.395</td><td>10,8 dias</td></tr>
+          <tr><td>Total 2015 a 2025</td><td>1.546.772</td><td>696.986</td><td>45,1%</td><td>R$ 4.121</td><td>11,6 dias</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="idade">
+    <h2>A idade manda: de 10% no bebê a 64% depois dos 80</h2>
+    <p class="destaque">A letalidade da sepse sobe faixa a faixa, sem parar: <b>10,1% em menores de
+    1 ano</b>, 22,4% entre 20 e 29, 43,2% entre 50 e 59, 55,5% entre 70 e 79 e <b>63,6% em quem
+    tem 80 anos ou mais</b>. Não há platô. Cada década de vida cobra o seu preço.</p>
+
+    <figure>
+      <img src="graficos/mortalidade_faixa_etaria.png" alt="Gráfico de barras da letalidade da sepse por faixa etária. Começa em 10% em menores de 1 ano, passa por 22% entre 20 e 29 anos, 43% entre 50 e 59, 56% entre 70 e 79 e chega a 64% em 80 anos ou mais.">
+      <figcaption>Óbitos por 100 internações por septicemia, por faixa etária, 2015 a 2025.
+      Fonte: SIH/SUS, DATASUS.</figcaption>
+    </figure>
+
+    <p>Quem interna também é, sobretudo, o idoso: <b>59,7% das internações</b> e <b>74,9% dos
+    óbitos</b> são de pessoas com 60 anos ou mais. Só a faixa de 80 anos ou mais soma 329.128
+    internações e 209.183 óbitos no período.</p>
+
+    <figure>
+      <img src="graficos/internacoes_faixa_etaria.png" alt="Gráfico de barras das internações por septicemia por faixa etária. A barra de menores de 1 ano é alta, com cerca de 127 mil internações, cai nas faixas de crianças e jovens e volta a subir até passar de 300 mil nas faixas de 70 a 79 e 80 anos ou mais.">
+      <figcaption>Internações por septicemia por faixa etária no período. A barra âmbar é o bebê
+      menor de 1 ano. Fonte: SIH/SUS, DATASUS.</figcaption>
+    </figure>
+
+    <div class="leitura">
+      <p><b>E o bebê aparece.</b> São <b>126.554 internações de menores de 1 ano</b>, 8,1% do total,
+      mais do que qualquer faixa até os 49 anos. A letalidade nessa faixa é a menor de todas,
+      10,1%, mas em número absoluto são 12.751 óbitos de bebês no período. A sepse brasileira tem
+      duas pontas: o idoso, que é a maioria, e o bebê, que não deveria estar ali.</p>
+    </div>
+
+    <p>Homens são 52,1% das internações. Quanto à cor ou raça, 39,0% dos registros são de pessoas
+    pardas, 38,7% brancas, 4,9% pretas e <b>15,5% não trazem a informação</b>, o que limita
+    qualquer leitura fina desse recorte.</p>
+  </section>
+
+  <section id="estados">
+    <h2>Estado a estado: seis vezes de diferença</h2>
+    <p>Em número bruto, São Paulo lidera, como sempre. Por isso a comparação justa é a taxa:
+    internações por 100 mil habitantes ao ano, média do período. Aí o mapa muda. O Brasil registra
+    <b>67,7 por 100 mil ao ano</b>. O Rio Grande do Sul registra <b>110,6</b> e Minas Gerais
+    <b>101,4</b>. Na outra ponta, o Amapá registra <b>17,2</b> e o Acre, <b>20,2</b>. São mais de
+    seis vezes de diferença entre o maior e o menor.</p>
+
+    <figure>
+      <img src="graficos/taxas_por_uf.png" alt="Gráfico de barras horizontais com a taxa de internações por septicemia por 100 mil habitantes ao ano em cada estado. Rio Grande do Sul e Minas Gerais estão no topo, acima de 100. Amapá, Acre, Piauí e Maranhão estão na base, abaixo de 27.">
+      <figcaption>Internações por septicemia por 100 mil habitantes ao ano, média de 2015 a 2025,
+      por local de internação. Denominador: população residente média do período, IBGE.
+      Fonte: SIH/SUS, DATASUS.</figcaption>
+    </figure>
+
+    <p>Por região, a taxa vai de <b>44,0 por 100 mil no Norte</b> e 44,3 no Centro-Oeste a
+    <b>82,8 no Sudeste</b> e <b>91,4 no Sul</b>. O Nordeste fica em 47,9.</p>
+
+    <div class="leitura">
+      <p><b>Como ler esse mapa.</b> Diferença desse tamanho não é só biologia. Ela mistura três
+      coisas: quanta sepse existe, quanta sepse é reconhecida e quanta sepse é codificada como
+      diagnóstico principal. Estado que registra pouco pode ter menos sepse, ou pode ter menos
+      leito, menos exame e menos codificação. O gráfico se chama “onde a sepse é registrada”, e é
+      isso que ele mostra.</p>
+    </div>
+
+    <h3>Onde quem interna morre mais</h3>
+    <p>A letalidade também varia muito: de <b>25,5% em Rondônia</b> e 36,8% em Minas Gerais a
+    <b>55,2% no Mato Grosso</b>, 51,1% no Mato Grosso do Sul, 51,4% no Tocantins e 51,0% em São
+    Paulo. Por região, o Centro-Oeste tem a maior letalidade, 50,3%, e o Norte, a menor, 41,4%.</p>
+
+    <figure>
+      <img src="graficos/mortalidade_por_uf.png" alt="Gráfico de barras horizontais com a letalidade da sepse por estado. Rondônia tem a menor, 25%, e Mato Grosso a maior, 55%. Uma linha tracejada marca a média do Brasil, 45,1%.">
+      <figcaption>Óbitos por 100 internações por septicemia, por local de internação, 2015 a 2025.
+      A linha tracejada é a média do Brasil. Fonte: SIH/SUS, DATASUS.</figcaption>
+    </figure>
+
+    <p>Repare no cruzamento: Minas Gerais registra muita sepse e tem letalidade baixa. Rondônia
+    registra bastante e tem a letalidade mais baixa do país. Isso sugere que onde mais casos são
+    reconhecidos e codificados, entram também os casos menos graves, e a letalidade cai. Onde só
+    o caso extremo vira registro, a letalidade sobe. É a mesma armadilha de leitura dos outros
+    painéis: o registro mede a rede tanto quanto mede a doença.</p>
+  </section>
+
+  <section id="custo">
+    <h2>O custo: R$ 6,4 bilhões em onze anos</h2>
+    <p>O SUS pagou <b>R$ 6,38 bilhões</b> por essas internações entre 2015 e 2025, em valores
+    nominais. O gasto anual foi de R$ 405 milhões em 2015 para R$ 853 milhões em 2024, e ficou em
+    R$ 768 milhões em 2025. O valor médio da internação subiu de <b>R$ 3.664</b> para
+    <b>R$ 4.395</b>.</p>
+
+    <figure>
+      <img src="graficos/custo_por_ano.png" alt="Gráfico de barras com o valor pago pelo SUS pelas internações por septicemia a cada ano, de cerca de 405 milhões de reais em 2015 a 853 milhões em 2024.">
+      <figcaption>Valor total pago pelo SUS pelas internações por septicemia, por ano de
+      atendimento, em reais nominais, sem correção pela inflação. Fonte: SIH/SUS, DATASUS.</figcaption>
+    </figure>
+
+    <p>Valor nominal não é valor real: parte da subida é inflação e parte é tabela. O que o número
+    mostra sem ambiguidade é a ordem de grandeza. A sepse é uma das internações mais caras e mais
+    longas do SUS, e quase metade delas termina em óbito. Cada hora de reconhecimento antecipado
+    ataca ao mesmo tempo o desfecho e a conta.</p>
+  </section>
+
+  <div class="divisor azul">
+    <span class="etiqueta-grande">Segunda metade · literatura e proposta</span>
+    <h2>O que a literatura propõe, e a proposta deste trabalho</h2>
+    <p>Daqui para baixo não há dado coletado por mim. Há o que os estudos mostram e a proposta de
+    modelo que eu desenhei a partir deles. A simulação é demonstração, não resultado.</p>
+  </div>
+
+  <section id="proposta">
+    <h2>Um alerta que avisa antes, e explica por quê</h2>
+    <p class="destaque">A sepse é tempo-dependente: quanto mais tarde o reconhecimento, pior o
+    desfecho. Os escores clássicos, SOFA e qSOFA, descrevem a disfunção orgânica que já se
+    instalou. A proposta é usar <i>machine learning</i> sobre os sinais que a UTI já coleta hora a
+    hora para estimar o risco de sepse nas próximas 4 a 12 horas, e mostrar, em cada alerta,
+    quais variáveis empurraram aquele risco.</p>
+
+    <div class="grade">
+      <div class="cartao">
+        <span class="etiqueta et1">Sinais vitais</span>
+        <h3>O que o monitor já mostra</h3>
+        <ul>
+          <li>Frequência cardíaca</li>
+          <li>Pressão arterial sistólica e média</li>
+          <li>Frequência respiratória</li>
+          <li>Temperatura</li>
+          <li>Saturação periférica de oxigênio</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <span class="etiqueta et2">Exames</span>
+        <h3>O que o laboratório entrega</h3>
+        <ul>
+          <li>Lactato</li>
+          <li>Creatinina</li>
+          <li>Bilirrubinas</li>
+          <li>Plaquetas e leucócitos</li>
+          <li>Proteína C reativa</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <span class="etiqueta et3">Clínica</span>
+        <h3>O que a equipe registra</h3>
+        <ul>
+          <li>Nível de consciência</li>
+          <li>Débito urinário</li>
+          <li>Uso de drogas vasoativas</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>O desenho proposto: adultos internados em UTI, excluindo quem já chega preenchendo critério
+    de sepse; variáveis agregadas de hora em hora, com valor absoluto, variação e tendência;
+    algoritmos de <i>gradient boosting</i> e floresta aleatória; desfecho de sepse pelos critérios
+    Sepsis-3 em janelas de 4, 6, 8 e 12 horas; comparação direta com SOFA e qSOFA; validação com
+    divisão temporal entre treino e teste, para o modelo ser avaliado em pacientes futuros, e não
+    nos mesmos que o ensinaram.</p>
+
+    <h3>Por que explicável</h3>
+    <p>Um alerta que só diz “risco alto” compete com dezenas de outros alarmes e perde. A proposta
+    usa SHAP, uma técnica que decompõe cada predição e mostra quanto cada variável contribuiu
+    para aquele risco, naquele paciente, naquela hora. A equipe não recebe um número: recebe um
+    motivo, e pode concordar, discordar e agir.</p>
+
+    <h3>O que a literatura já mostrou</h3>
+    <div class="numeros">
+      <div class="numero azul"><b>48,9 mi</b><span>de casos incidentes de sepse no mundo em 2017, com 11,0 milhões de óbitos relacionados</span></div>
+      <div class="numero azul"><b>28,2 h</b><span>de antecedência mediana de um modelo antes do choque séptico, em estudo de 2015</span></div>
+      <div class="numero azul"><b>0,83 a 0,85</b><span>de AUROC em modelo que previu sepse de 4 a 12 horas antes do reconhecimento clínico</span></div>
+      <div class="numero azul"><b>130 modelos</b><span>revisados em 28 estudos de UTI, com AUROC de 0,68 a 0,99</span></div>
+    </div>
+    <p>Ou seja: antecipar é tecnicamente possível, e a faixa de desempenho publicada é larga
+    demais para confiar em qualquer número isolado. É exatamente por isso que o contraponto, mais
+    abaixo, faz parte do painel.</p>
+  </section>
+
+  <section id="simulacao">
+    <h2>Simulação: o paciente deteriorando hora a hora</h2>
+    <p>Um paciente fictício de UTI, em doze horas de deterioração. Arraste o controle ou aperte
+    “Reproduzir” e veja o risco estimado subir, o SOFA acompanhar atrasado e o alerta explicar
+    quais variáveis estão empurrando o risco naquela hora.</p>
+
+    <div class="simulador">
+      <h3>Paciente fictício de UTI · 12 horas</h3>
+      <div class="controles">
+        <button type="button" id="botao-reproduzir">Reproduzir</button>
+        <button type="button" id="botao-reiniciar" class="secundario">Voltar ao início</button>
+        <input type="range" id="controle-hora" min="0" max="12" step="1" value="0"
+               aria-label="Hora da simulação">
+        <span class="hora" id="rotulo-hora">Hora 0</span>
+      </div>
+
+      <div class="risco-grande">
+        <div>
+          <div class="risco-numero" id="risco-numero">5%</div>
+          <div style="color:var(--muted);font-size:.9rem">risco estimado de sepse nas próximas horas</div>
+        </div>
+        <div class="barra" aria-hidden="true"><i id="risco-barra"></i></div>
+        <span class="sinal" id="risco-sinal"></span>
+      </div>
+
+      <div class="linha-tempo" id="linha-tempo" aria-hidden="true"></div>
+      <p style="font-size:.88rem;color:var(--muted);margin-top:-.4rem">Cada bloco é uma hora. A cor
+      é o risco estimado naquela hora; o número dentro é o SOFA.</p>
+
+      <div class="sinais" id="sinais"></div>
+
+      <h3>Por que o alerta está dizendo isso</h3>
+      <p style="font-size:.92rem;color:var(--muted)">Contribuição de cada variável para o risco
+      desta hora, no espírito do SHAP: quanto maior a barra, mais aquela variável empurrou o risco
+      para cima.</p>
+      <div id="contribuicoes"></div>
+
+      <p id="leitura-hora" aria-live="polite" style="margin-top:1rem"></p>
+    </div>
+
+    <div class="alerta">
+      <p><b>Isto é demonstração, não resultado.</b> O paciente é fictício, os sinais foram
+      desenhados para deteriorar e o risco é calculado por uma função ilustrativa escrita para esta
+      página. Nenhum modelo foi treinado, testado ou validado aqui. O que a simulação mostra é a
+      ideia: o risco sobe e o alerta dispara enquanto o SOFA ainda está baixo, e a equipe recebe o
+      motivo junto com o aviso.</p>
+    </div>
+  </section>
+
+  <section id="contraponto">
+    <h2>O contraponto honesto: o modelo famoso que falhou fora de casa</h2>
+    <p class="destaque">Em 2021, um modelo proprietário de predição de sepse, amplamente adotado em
+    hospitais norte-americanos, foi validado de forma independente em outra instituição. O
+    desempenho caiu para <b>AUROC de 0,63</b>, o modelo perdeu a maior parte dos casos de sepse e
+    ainda assim gerou alerta em cerca de <b>18% das internações</b>.</p>
+    <p>Esse resultado é o argumento central deste painel, não um detalhe constrangedor. Modelo que
+    funciona no hospital onde nasceu pode não funcionar no hospital vizinho. Alerta demais vira
+    ruído, e ruído é ignorado. E modelo que não explica o próprio aviso não dá à equipe como
+    julgar se aquele alerta merece ação.</p>
+
+    <ol class="passos">
+      <li><b>Validar fora do lugar onde o modelo nasceu</b>
+      Validação temporal e externa antes de qualquer uso clínico, com desempenho reportado por
+      subgrupo, e não só na média.</li>
+      <li><b>Medir o custo do alerta, não só o acerto</b>
+      Sensibilidade sem contar alarme falso é meia verdade. O ponto de corte é uma decisão clínica,
+      não um padrão do programa.</li>
+      <li><b>Explicar cada alerta</b>
+      Mostrar quais variáveis empurraram o risco, para a equipe poder discordar com fundamento.</li>
+      <li><b>Adaptar ao Brasil antes de importar</b>
+      A evidência é majoritariamente norte-americana e europeia, com prontuário eletrônico de alta
+      granularidade que nem sempre existe aqui. Governança de dados, LGPD e responsabilidade
+      clínica diante do alerta continuam em aberto e precisam ser resolvidas antes, não depois.</li>
+    </ol>
+
+    <p>O modelo não substitui o médico nem a equipe. Ele organiza sinais que já existem e devolve
+    tempo para quem decide. A decisão continua sendo clínica.</p>
+  </section>
+
+  <section id="metodo">
+    <h2>Método e limites</h2>
+    <h3>Primeira metade: os dados do SUS</h3>
+    <ul>
+      <li><b>Fonte:</b> SIH/SUS, Morbidade Hospitalar do SUS por local de internação, TabNet do
+      DATASUS, definição <i>sih/cnv/niuf.def</i>, coleta em dezembro de 2026.</li>
+      <li><b>Recorte:</b> categoria “Septicemia” da Lista Morb CID-10, código A41, como diagnóstico
+      principal; anos completos de atendimento de 2015 a 2025. O ano de 2026 ficou fora por estar
+      incompleto.</li>
+      <li><b>Parcela de 2014:</b> os arquivos mensais são por processamento e a linha é o ano de
+      atendimento, então 9.477 internações e 4.170 óbitos de atendimentos de 2014 processados a
+      partir de janeiro de 2015 aparecem no total bruto do TabNet. As séries anuais deste painel
+      excluem essa parcela; as tabelas por idade, sexo, cor ou raça, caráter, região e estado a
+      incluem, como o TabNet devolveu. A diferença é de 0,6% do total.</li>
+      <li><b>Taxas por 100 mil:</b> internações do período divididas por onze anos e pela população
+      residente média do período, IBGE. É taxa média anual, por local de internação, não por
+      residência do paciente.</li>
+      <li><b>Valores em reais:</b> nominais, sem correção pela inflação.</li>
+    </ul>
+    <h3>Limites que mudam a leitura</h3>
+    <ul>
+      <li>Só internações no SUS. Rede privada, pronto-socorro sem internação e ambulatório ficam
+      fora.</li>
+      <li>Só a sepse codificada como diagnóstico principal. Sepse como diagnóstico secundário ou
+      codificada na infecção de origem não entra: o total é piso.</li>
+      <li>O SIH conta internações, não pessoas. Quem interna duas vezes conta duas vezes.</li>
+      <li>Sem cruzamento com UTI, foco infeccioso, microrganismo ou tempo até o antibiótico nesta
+      base agregada. A letalidade aqui é hospitalar, não populacional.</li>
+      <li>Cor ou raça sem informação em 15,5% dos registros.</li>
+      <li>Diferenças entre estados misturam ocorrência, reconhecimento e codificação.</li>
+    </ul>
+    <h3>Segunda metade: literatura e proposta</h3>
+    <p>O trabalho que origina esta metade é teórico-metodológico: revisão narrativa da literatura
+    em PubMed/MEDLINE, Scopus e Biblioteca Virtual em Saúde, e proposta de modelo preditivo. Não
+    houve treinamento, teste nem validação empírica, e a revisão narrativa não tem a exaustividade
+    de uma revisão sistemática. A simulação desta página é ilustrativa, com paciente fictício e
+    função de risco escrita para demonstração.</p>
+
+    <h3>Referências citadas</h3>
+    <ol class="referencias">
+      <li>Rudd KE et al. Global, regional, and national sepsis incidence and mortality, 1990–2017.
+      <i>Lancet</i>, 2020.</li>
+      <li>Henry KE et al. A targeted real-time early warning score (TREWScore) for septic shock.
+      <i>Science Translational Medicine</i>, 2015.</li>
+      <li>Nemati S et al. An interpretable machine learning model for accurate prediction of sepsis
+      in the ICU. <i>Critical Care Medicine</i>, 2018.</li>
+      <li>Fleuren LM et al. Machine learning for the prediction of sepsis: a systematic review and
+      meta-analysis of diagnostic test accuracy. <i>Intensive Care Medicine</i>, 2020.</li>
+      <li>Wong A et al. External validation of a widely implemented proprietary sepsis prediction
+      model in hospitalized patients. <i>JAMA Internal Medicine</i>, 2021.</li>
+      <li>Singer M et al. The Third International Consensus Definitions for Sepsis and Septic Shock
+      (Sepsis-3). <i>JAMA</i>, 2016.</li>
+      <li>DATASUS. Morbidade Hospitalar do SUS (SIH/SUS), por local de internação. TabNet, coleta
+      em dezembro de 2026.</li>
+    </ol>
+  </section>
+
+  <div class="fecho">
+    <p>Um alerta explicável não trata sepse. Ele devolve à equipe o que a sepse mais consome:
+    tempo.</p>
+  </div>
+
+</main>
+
+<footer>
+  <div class="miolo">
+    <p><b>Sepse em Números</b>, painel de Juliana Carmem Costa. Dados públicos do DATASUS, código e
+    tabelas no repositório, para qualquer pessoa conferir e reproduzir.</p>
+    <p>Conteúdo educacional. Não é recomendação clínica, não estima risco de nenhum paciente real e
+    não substitui avaliação médica. Diante de sinais de infecção grave, procure atendimento de
+    urgência.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // Paciente fictício: doze horas de deterioração desenhadas para demonstração.
+  var fc        = [88,90,92,95,98,102,106,110,115,119,124,128,132];
+  var pam       = [82,81,80,79,77,75,73,71,68,66,63,60,57];
+  var fr        = [16,16,17,18,19,20,22,23,25,27,29,31,33];
+  var temp      = [37.2,37.3,37.5,37.7,37.9,38.1,38.3,38.5,38.6,38.8,38.9,39.0,39.1];
+  var lactato   = [1.1,1.2,1.3,1.5,1.7,1.9,2.2,2.6,3.0,3.5,4.1,4.8,5.6];
+  var creatinina= [0.9,0.9,1.0,1.0,1.1,1.2,1.3,1.5,1.7,1.9,2.2,2.5,2.9];
+  var plaquetas = [240,235,228,220,210,198,185,170,152,135,118,102,88];
+  var diurese   = [55,52,50,46,42,38,33,28,23,18,14,10,7];
+  var sofa      = [1,1,1,2,2,3,3,4,5,6,7,8,9];
+
+  function contribuicoes(i){
+    return [
+      ["Frequência cardíaca", 0.022 * (fc[i] - 80)],
+      ["Pressão arterial média", 0.034 * (80 - pam[i])],
+      ["Frequência respiratória", 0.062 * (fr[i] - 16)],
+      ["Temperatura", 0.40 * (temp[i] - 37)],
+      ["Lactato", 0.45 * (lactato[i] - 1)],
+      ["Creatinina", 0.62 * (creatinina[i] - 0.9)],
+      ["Plaquetas", 0.0045 * (240 - plaquetas[i])],
+      ["Débito urinário", 0.020 * (55 - diurese[i])]
+    ];
+  }
+
+  function risco(i){
+    var soma = -3.1;
+    contribuicoes(i).forEach(function(par){ soma += par[1]; });
+    return 1 / (1 + Math.exp(-soma));
+  }
+
+  function corDoRisco(valor){
+    if (valor < 0.20) return "#14665a";
+    if (valor < 0.40) return "#c98a12";
+    if (valor < 0.65) return "#d1495b";
+    return "#a41623";
+  }
+
+  function rotuloDoRisco(valor){
+    if (valor < 0.20) return ["Sem alerta", "#e2f2ef", "#0d5c4f"];
+    if (valor < 0.40) return ["Observar de perto", "#fdf0d8", "#8a5a12"];
+    if (valor < 0.65) return ["Alerta: avaliar agora", "#fde3e6", "#8a0f1c"];
+    return ["Alerta alto: agir", "#a41623", "#ffffff"];
+  }
+
+  function leitura(i, valor){
+    if (i === 0) return "Hora 0: paciente estável na UTI. Risco estimado de " +
+      Math.round(valor * 100) + "%, SOFA " + sofa[i] + ". Nada chama atenção isoladamente.";
+    if (valor < 0.20) return "Hora " + i + ": os sinais começaram a se mover juntos, mas cada um " +
+      "ainda parece discreto. Risco de " + Math.round(valor * 100) + "%, SOFA " + sofa[i] + ".";
+    if (valor < 0.40) return "Hora " + i + ": o conjunto já conta uma história que nenhum sinal " +
+      "sozinho conta. Risco de " + Math.round(valor * 100) + "%, com SOFA ainda em " + sofa[i] + ".";
+    if (valor < 0.65) return "Hora " + i + ": o alerta dispara. Risco de " +
+      Math.round(valor * 100) + "% e SOFA " + sofa[i] + ". É aqui que a antecedência vale: " +
+      "a disfunção orgânica ainda é inicial e a janela de ação está aberta.";
+    if (i < 12) return "Hora " + i + ": risco de " + Math.round(valor * 100) + "%, SOFA " +
+      sofa[i] + ". O quadro já é evidente para qualquer escore; o ganho do alerta foi ter avisado antes.";
+    return "Hora 12: risco de " + Math.round(valor * 100) + "%, SOFA " + sofa[i] + ". " +
+      "O alerta disparou na hora 6, seis horas antes deste ponto, quando o SOFA ainda era 3.";
+  }
+
+  var controle = document.getElementById("controle-hora");
+  var rotuloHora = document.getElementById("rotulo-hora");
+  var riscoNumero = document.getElementById("risco-numero");
+  var riscoBarra = document.getElementById("risco-barra");
+  var riscoSinal = document.getElementById("risco-sinal");
+  var sinais = document.getElementById("sinais");
+  var caixaContribuicoes = document.getElementById("contribuicoes");
+  var leituraHora = document.getElementById("leitura-hora");
+  var linhaTempo = document.getElementById("linha-tempo");
+
+  for (var h = 0; h <= 12; h++){
+    var bloco = document.createElement("i");
+    bloco.textContent = sofa[h];
+    bloco.style.background = corDoRisco(risco(h));
+    bloco.style.opacity = "0.35";
+    linhaTempo.appendChild(bloco);
+  }
+  var blocos = linhaTempo.children;
+
+  function cartaoSinal(nome, valor, unidade){
+    return "<div class='sinal-cartao'><span>" + nome + "</span><b>" + valor +
+      "</b> <span style='display:inline'>" + unidade + "</span></div>";
+  }
+
+  function mostrar(i){
+    var valor = risco(i);
+    var percentual = Math.round(valor * 100);
+    controle.value = i;
+    rotuloHora.textContent = "Hora " + i;
+    riscoNumero.textContent = percentual + "%";
+    riscoNumero.style.color = corDoRisco(valor);
+    riscoBarra.style.width = percentual + "%";
+    riscoBarra.style.background = corDoRisco(valor);
+
+    var rotulo = rotuloDoRisco(valor);
+    riscoSinal.textContent = rotulo[0];
+    riscoSinal.style.background = rotulo[1];
+    riscoSinal.style.color = rotulo[2];
+
+    for (var b = 0; b < blocos.length; b++){
+      blocos[b].style.opacity = b <= i ? "1" : "0.35";
+      blocos[b].style.outline = b === i ? "3px solid #1c2430" : "none";
+    }
+
+    sinais.innerHTML =
+      cartaoSinal("Frequência cardíaca", fc[i], "bpm") +
+      cartaoSinal("Pressão arterial média", pam[i], "mmHg") +
+      cartaoSinal("Frequência respiratória", fr[i], "irpm") +
+      cartaoSinal("Temperatura", temp[i].toFixed(1).replace(".", ","), "°C") +
+      cartaoSinal("Lactato", lactato[i].toFixed(1).replace(".", ","), "mmol/L") +
+      cartaoSinal("Creatinina", creatinina[i].toFixed(1).replace(".", ","), "mg/dL") +
+      cartaoSinal("Plaquetas", plaquetas[i], "mil/mm³") +
+      cartaoSinal("Débito urinário", diurese[i], "mL/h") +
+      cartaoSinal("SOFA", sofa[i], "pontos");
+
+    var pares = contribuicoes(i).slice().sort(function(a, b){ return b[1] - a[1]; });
+    var maior = Math.max.apply(null, pares.map(function(par){ return par[1]; }));
+    caixaContribuicoes.innerHTML = pares.map(function(par){
+      var largura = maior > 0 ? Math.max(0, par[1] / maior * 100) : 0;
+      return "<div class='contribuicao'><div class='rotulo'><span>" + par[0] +
+        "</span><b>+" + par[1].toFixed(2).replace(".", ",") + "</b></div>" +
+        "<div class='trilho'><i style='width:" + largura.toFixed(1) + "%'></i></div></div>";
+    }).join("");
+
+    leituraHora.textContent = leitura(i, valor);
+  }
+
+  var temporizador = null;
+  var botaoReproduzir = document.getElementById("botao-reproduzir");
+
+  function parar(){
+    if (temporizador !== null){
+      clearInterval(temporizador);
+      temporizador = null;
+      botaoReproduzir.textContent = "Reproduzir";
+    }
+  }
+
+  botaoReproduzir.addEventListener("click", function(){
+    if (temporizador !== null){ parar(); return; }
+    var atual = parseInt(controle.value, 10);
+    if (atual >= 12){ atual = 0; mostrar(0); }
+    botaoReproduzir.textContent = "Pausar";
+    temporizador = setInterval(function(){
+      atual += 1;
+      mostrar(atual);
+      if (atual >= 12) parar();
+    }, 1100);
+  });
+
+  document.getElementById("botao-reiniciar").addEventListener("click", function(){
+    parar();
+    mostrar(0);
+  });
+
+  controle.addEventListener("input", function(){
+    parar();
+    mostrar(parseInt(controle.value, 10));
+  });
+
+  mostrar(0);
+})();
+</script>
+</body>
+</html>

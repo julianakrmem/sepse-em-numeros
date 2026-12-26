@@ -176,6 +176,7 @@
   <div class="miolo">
     <a href="#numeros">Os números</a>
     <a href="#serie">Ano a ano</a>
+    <a href="#meses">Mês a mês</a>
     <a href="#idade">A idade</a>
     <a href="#estados">Estado a estado</a>
     <a href="#custo">O custo</a>
@@ -217,6 +218,13 @@
       CID-10, código A41. Sepse registrada como diagnóstico secundário, ou codificada na infecção
       de origem, como pneumonia ou infecção urinária, fica fora. A sepse real do Brasil é maior
       do que a que aparece aqui.</p>
+      <p><b>E esse piso não dá para medir na base pública agregada.</b> Desde janeiro de 2015 a AIH
+      aceita até oito diagnósticos secundários, pela Portaria MS/SAS nº 1.324, de 27 de novembro de
+      2014, então o registro existe. Mas as tabulações públicas de morbidade do TabNet usam apenas
+      o diagnóstico principal, como dizem as notas técnicas do próprio DATASUS. Medir quanta sepse
+      está escondida no diagnóstico secundário exige os microdados da AIH, internação por
+      internação, e não a tabela agregada. Fica como o próximo passo declarado deste painel, em vez
+      de um número estimado sem base.</p>
     </div>
 
     <p>Outros dois números descrevem como essa internação acontece: <b>94,9% são de urgência</b>,
@@ -266,6 +274,41 @@
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section id="meses">
+    <h2>Mês a mês: a pandemia aparece, e a sepse tem estação discreta</h2>
+    <p>Olhando mês a mês, a queda de 2020 deixa de ser um número anual e vira um desenho: as
+    internações caíram de <b>11.611 em março de 2020</b> para <b>8.839 em junho de 2020</b>, queda de
+    24% em três meses, e só voltaram ao patamar anterior no segundo semestre de 2021. Em janeiro de
+    2022 já eram 13.720 no mês. Em julho de 2025, 16.449.</p>
+
+    <figure>
+      <img src="graficos/serie_mensal.png" alt="Gráfico de linha com as internações por septicemia mês a mês de 2015 a outubro de 2025. A linha sobe devagar até 2019, cai com força no primeiro semestre de 2020 até 8,8 mil em junho, se recupera em 2021 e sobe até 16,4 mil em julho de 2025.">
+      <figcaption>Internações por septicemia por mês de atendimento, de janeiro de 2015 a outubro de
+      2025. Novembro e dezembro de 2025 ficaram fora porque ainda estavam sendo processados na
+      coleta. Fonte: SIH/SUS, DATASUS.</figcaption>
+    </figure>
+
+    <div class="leitura">
+      <p><b>Como ler a queda de 2020.</b> Ela não significa que a sepse diminuiu na pandemia.
+      Significa que menos gente chegou ao hospital, que leitos e equipes estavam ocupados com
+      Covid-19 e que parte da sepse da época foi codificada como Covid-19. O registro mede a rede
+      tanto quanto mede a doença, e 2020 é o ano em que isso fica mais visível.</p>
+    </div>
+
+    <h3>Tem estação?</h3>
+    <p>Tem, mas é discreta. Contando internações por dia, para tirar o efeito do tamanho do mês, e
+    tirando a média de 2015 a 2024, <b>julho fica 3,4% acima da média do ano</b> e junho, 2,9%
+    acima. Fevereiro fica 2,7% abaixo. A distância entre o mês mais alto e o mais baixo é de 6,2%.
+    É o inverno aparecendo, provavelmente empurrado pelas infecções respiratórias, mas sem a força
+    que a sazonalidade tem, por exemplo, nas internações por pneumonia.</p>
+
+    <figure>
+      <img src="graficos/sazonalidade.png" alt="Gráfico de barras com a variação das internações por septicemia em cada mês do ano em relação à média anual, contando internações por dia. Junho e julho ficam acima da média, 2,9% e 3,4%, e fevereiro fica 2,7% abaixo.">
+      <figcaption>Internações por septicemia por dia, variação de cada mês em relação à média do
+      ano, média de 2015 a 2024. Fonte: SIH/SUS, DATASUS.</figcaption>
+    </figure>
   </section>
 
   <section id="idade">
@@ -542,7 +585,14 @@
       <li>Só internações no SUS. Rede privada, pronto-socorro sem internação e ambulatório ficam
       fora.</li>
       <li>Só a sepse codificada como diagnóstico principal. Sepse como diagnóstico secundário ou
-      codificada na infecção de origem não entra: o total é piso.</li>
+      codificada na infecção de origem não entra: o total é piso. A AIH aceita até oito
+      diagnósticos secundários desde janeiro de 2015, pela Portaria MS/SAS nº 1.324/2014, mas as
+      tabulações públicas de morbidade do TabNet usam apenas o diagnóstico principal. Medir a sepse
+      escondida no diagnóstico secundário exige os microdados da AIH.</li>
+      <li>Na série mensal, novembro e dezembro de 2025 ainda estavam sendo processados na coleta e
+      aparecem incompletos, por isso ficaram fora do gráfico e do cálculo de sazonalidade, que usa
+      2015 a 2024. Os totais anuais da tabulação por mês diferem dos da tabulação por ano porque o
+      mês de atendimento desloca internações entre anos vizinhos.</li>
       <li>O SIH conta internações, não pessoas. Quem interna duas vezes conta duas vezes.</li>
       <li>Sem cruzamento com UTI, foco infeccioso, microrganismo ou tempo até o antibiótico nesta
       base agregada. A letalidade aqui é hospitalar, não populacional.</li>

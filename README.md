@@ -25,6 +25,9 @@ principal no SUS, de 2015 a 2025, coletadas no TabNet do DATASUS:
 - Letalidade estadual de 25,5% em Rondônia a 55,2% no Mato Grosso
 - R$ 6,38 bilhões pagos pelo SUS no período, em valores nominais
 - Permanência média de 11,6 dias e 94,9% das internações de urgência
+- Série mensal: queda de 24% entre março e junho de 2020 e sazonalidade
+  discreta, com julho 3,4% acima da média do ano e fevereiro 2,7% abaixo,
+  contando internações por dia na média de 2015 a 2024
 
 **Segunda metade, literatura e proposta.** O desenho de um modelo de alerta
 antecipado para UTI, com variáveis de sinais vitais, exames e parâmetros
@@ -41,6 +44,14 @@ internação, categoria “Septicemia” da Lista Morb CID-10, código A41. Seps
 registrada como diagnóstico secundário, ou codificada na infecção de origem,
 fica fora. O total é piso, não teto.
 
+Esse piso não dá para medir na base pública agregada: a AIH aceita até oito
+diagnósticos secundários desde janeiro de 2015, pela Portaria MS/SAS
+nº 1.324/2014, mas as tabulações públicas de morbidade do TabNet usam apenas o
+diagnóstico principal, como dizem as notas técnicas do DATASUS. Medir a sepse
+escondida no diagnóstico secundário exige os microdados da AIH, internação por
+internação. Fica como próximo passo declarado, em vez de número estimado sem
+base.
+
 A simulação é demonstração: paciente fictício, sinais desenhados e função de
 risco ilustrativa. Nenhum modelo foi treinado, testado ou validado aqui. O
 trabalho que origina a segunda metade é teórico-metodológico, com revisão
@@ -55,8 +66,8 @@ python3 gerar_graficos.py           # calcula as taxas e gera os gráficos
 python3 coletar_dados.py            # coleta de novo no TabNet, quando ele responde
 ```
 
-- `dados/` — 18 tabelas em CSV, como o TabNet devolveu
-- `graficos/` — 6 gráficos em PNG
+- `dados/` — 20 tabelas em CSV, como o TabNet devolveu, incluindo a série mensal
+- `graficos/` — 8 gráficos em PNG
 - `resultados.json` — números conferidos do painel
 - `index.html` — página única, responsiva, sem dependências
 

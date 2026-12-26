@@ -218,3 +218,54 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def graficos_mensais():
+    """Série mensal e sazonalidade, a partir das tabelas por mês."""
+    from gravar_dados_coletados import INTERNACOES_MENSAIS, OBITOS_MENSAIS
+
+    # Série mensal completa, com a pandemia visível
+    pontos = [(ano + mes / 12, INTERNACOES_MENSAIS[ano][mes] / 1000)
+              for ano in range(2015, 2026) for mes in range(12)
+              if not (ano == 2025 and mes >= 10)]
+    figura, eixo = plt.subplots(figsize=(9.5, 4.4))
+    eixo.plot([p[0] for p in pontos], [p[1] for p in pontos],
+              color=VERMELHO, linewidth=2)
+    eixo.fill_between([p[0] for p in pontos], [p[1] for p in pontos],
+                      color=VERMELHO_CLARO, alpha=0.18)
+    eixo.annotate("jun/2020: 8,8 mil", (2020 + 5 / 12, 8.839),
+                  textcoords="offset points", xytext=(-8, -26), fontsize=9,
+                  fontweight="bold", color=TINTA)
+    eixo.annotate("jul/2025: 16,4 mil", (2025 + 6 / 12, 16.449),
+                  textcoords="offset points", xytext=(-96, 6), fontsize=9,
+                  fontweight="bold", color=TINTA)
+    eixo.set_xticks(range(2015, 2026))
+    eixo.set_ylabel("Internações por mês (milhares)")
+    eixo.grid(axis="x", visible=False)
+    eixo.set_title("Mês a mês: a queda da pandemia e a subida depois dela",
+                   loc="left", fontsize=13, fontweight="bold")
+    salvar(figura, "serie_mensal.png")
+
+    # Sazonalidade: internações por dia, média de 2015 a 2024
+    dias = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    por_dia = [sum(INTERNACOES_MENSAIS[ano][mes] / dias[mes]
+                   for ano in range(2015, 2025)) / 10 for mes in range(12)]
+    media = sum(por_dia) / 12
+    variacao = [(valor / media - 1) * 100 for valor in por_dia]
+    rotulos = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set",
+               "out", "nov", "dez"]
+    figura, eixo = plt.subplots(figsize=(9.5, 4.2))
+    cores = [VERMELHO if valor >= 0 else AZUL for valor in variacao]
+    eixo.bar(rotulos, variacao, color=cores, width=0.66)
+    eixo.axhline(0, color=TINTA, linewidth=1.1)
+    for rotulo, valor in zip(rotulos, variacao):
+        eixo.annotate(f"{valor:+.1f}%".replace(".", ","),
+                      (rotulo, valor), textcoords="offset points",
+                      xytext=(0, 4 if valor >= 0 else -14), ha="center",
+                      fontsize=8.5, fontweight="bold", color=TINTA)
+    eixo.set_ylabel("Variação em relação à média do ano (%)")
+    eixo.grid(axis="x", visible=False)
+    eixo.set_title("A sepse tem estação, mas é discreta: pico em julho",
+                   loc="left", fontsize=13, fontweight="bold")
+    salvar(figura, "sazonalidade.png")
+    print("sazonalidade por dia:", [round(v, 1) for v in variacao])
